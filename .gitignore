@@ -1,0 +1,58 @@
+# Master Cursor Skills System
+# Root level contains:
+# - .cursorrules (Master Orchestrator) OR .cursor/master-orchestrator.md
+# - QUICK_START.md (attach to chat for activation)
+# - skills/ folder (modular skills)
+#   - skills/{skill_name}/ (individual skills like temporal/)
+# - ADD_NEW_SKILL_GUIDE.md (for adding new skills)
+# - AGENT_PR_VERIFICATION_CHECKLIST.md (for PR review)
+# - CURRENT_STATE_DEVELOPER.md (developer context file - local only)
+# - This .gitignore file
+#
+# Deployment modes:
+# - Mode A (File): .cursorrules at root (for modules without .cursor/ folder)
+# - Mode B (Folder): .cursor/master-orchestrator.md (preserves existing .cursor/*.md rules)
+#
+# Note: Only QUICK_START.md, skills/, .cursorrules, and .gitignore are uploaded to target modules.
+# Other files (ADD_NEW_SKILL_GUIDE.md, etc.) are for local use only.
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# Temporal backups (created during cleanup)
+.temporal-backups/
+
+# Rule file backups (created during setup)
+.cursorrules.backup
+.cursor/*.backup*.md
+
+# Node modules (if any)
+node_modules/

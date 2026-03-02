@@ -1,0 +1,541 @@
+# Master Cursor Skills Orchestrator
+
+## ⚡ SYSTEM OVERVIEW
+
+This is the **Master Orchestrator** for all Cursor AI skills in this repository. It directs the agent to specific skill folders based on context and configuration.
+
+**Current Skills:**
+- **Temporal Integration** (`skills/temporal/`) - Automatic workflow orchestration implementation
+
+**Deployment Mode:**
+This file can exist in two locations depending on your module's structure:
+- **Mode A (File):** `.cursorrules` at repository root
+- **Mode B (Folder):** `.cursor/master-orchestrator.md` (preserves existing `.cursor/*.md` rules)
+
+The system auto-detects your module's structure and deploys accordingly.
+
+---
+
+## 🎯 SYSTEM CONFIGURATION
+
+```yaml
+AGENT_MODE: false  # Toggle: true = auto-implement everything, false = manual approval required
+ENABLED_SKILLS:
+  temporal: true   # Temporal workflow integration
+  # Future skills will be added here
+
+# Runtime Kill Switch (Environment Variable Control)
+# Set in your .env file to control skill execution at runtime:
+# TEMPORAL_STATE=ON   → Temporal workflows execute normally
+# TEMPORAL_STATE=OFF  → Temporal workflows bypassed (fallback to direct execution)
+# SECURITY_STATE=ON   → Security scans execute normally (future skill)
+# SECURITY_STATE=OFF  → Security scans bypassed (future skill)
+# Pattern: {SKILL_NAME}_STATE=ON|OFF
+```
+
+**What is AGENT_MODE?**
+
+**When `AGENT_MODE: true`:**
+- **Cloud Agents (AGENT Context)**: Run autonomously when triggered (no human approval)
+- **Developer IDE (DEV Context)**: Auto-implement skills in background as developer codes (no prompts)
+
+**When `AGENT_MODE: false`:**
+- **Cloud Agents (AGENT Context)**: Exit immediately (no execution)
+- **Developer IDE (DEV Context)**: Show interactive prompts, wait for manual approval
+
+**Purpose:** Control AI costs and autonomous execution behavior
+
+**IMPORTANT: Only ask about AGENT_MODE ONCE at first startup**
+- If developer says NO → Never ask again
+- If developer says YES → Enable and proceed
+- Once registry exists → Never prompt automatically
+- To change: Developer must explicitly say "enable agent mode" or "disable agent mode"
+
+---
+
+## 🚀 EXECUTION LOGIC
+
+### **STEP 1: Detect Context**
+
+```python
+if invoked_by == "cursor-cloud-agent":
+    context = "AGENT"
+elif invoked_by == "cursor-ide" or invoked_by == "cursor-chat":
+    context = "DEV"
+```
+
+---
+
+### **STEP 2A: AGENT Context (Cloud Agent)**
+
+```python
+if context == "AGENT":
+    # Check if agent is authorized to run
+    if AGENT_MODE == false:
+        print("⚠️ AGENT_MODE is false. Agent execution disabled.")
+        exit()
+    
+    # Agent mode is enabled - proceed autonomously
+    for skill in ENABLED_SKILLS:
+        if skill.enabled == true:
+            execute_skill(skill.name)
+    
+    # Post-processing
+    validate_implementation()
+    if validation_passed:
+        set_AGENT_MODE(false)  # Prevent duplicate runs
+        create_PR()
+```
+
+**Agent Workflow:**
+1. Check `AGENT_MODE` (exit if false)
+2. Execute enabled skills autonomously
+3. Validate all implementations
+4. If valid: Set `AGENT_MODE = false`, create PR
+5. If invalid: Alert developer, do NOT create PR
+
+---
+
+### **STEP 2B: DEV Context (Developer IDE/Chat)**
+
+```python
+if context == "DEV":
+    # Check AGENT_MODE
+    if AGENT_MODE == true:
+        # AUTONOMOUS MODE (No prompts)
+        monitor_code_as_developer_writes()
+        auto_detect_patterns()
+        auto_implement_skills()
+        show_notifications_only()
+    else:
+        # INTERACTIVE MODE (With prompts)
+        show_interactive_prompts()
+        wait_for_manual_approval()
+    
+    # Check agent status (post-agent resume)
+    if check_registry_has_agent_flag():
+        # Post-Agent Resume Mode
+        show_agent_report()
+        prompt_for_skipped_items()
+    else:
+        # First-time or New Module
+        if AGENT_MODE == false:
+            show_welcome_message()
+        else:
+            start_background_monitoring()
+    
+    # Agent mode control
+    if user_asks_about_agent_mode:
+        show_agent_mode_status()
+        prompt_to_toggle_agent_mode()
+```
+
+**Developer Workflow (AGENT_MODE = false):**
+1. Show welcome/status message
+2. If registry has `processed_by_agent: true`:
+   - Show agent report (implemented/skipped items)
+   - Ask: "Implement skipped items? [Y/N]"
+3. If no registry or first-time:
+   - Show available skills
+   - Ask: "Select skill to execute"
+4. Wait for manual approval before each action
+5. Agent mode controls:
+   - Show current `AGENT_MODE` status
+   - Ask: "Enable agent mode for next run? [Y/N]"
+
+**Developer Workflow (AGENT_MODE = true):**
+1. System silently monitors code in background
+2. Auto-detects patterns (e.g., APIs, async methods, etc.)
+3. Auto-implements selected skills (e.g., Temporal workflows)
+4. Shows brief notifications when complete
+5. No prompts or approval required
+6. Developer can disable: "Disable agent mode"
+
+---
+
+### **STEP 3: Execute Skills**
+
+**CRITICAL INSTRUCTION FOR CURSOR AI:**
+
+When a skill is selected (e.g., "temporal"), you MUST perform these steps IN ORDER:
+
+**Step 3.1: Read Skill-Specific .cursorrules**
+- **MANDATORY:** Read the file `skills/{skill_name}/.cursorrules` COMPLETELY
+- **Example:** For Temporal skill, read ALL 717 lines of `skills/temporal/.cursorrules`
+- **This file contains the COMPLETE implementation workflow**
+- **Do NOT skip this step - it has all detailed instructions**
+
+**Step 3.2: Load Skill Context**
+- Read `skills/{skill_name}/for-cursor/summary.md` (system state)
+- Read `skills/{skill_name}/progress/{skill_name}-registry.json` (existing implementations)
+- Read all files in `skills/{skill_name}/for-cursor/` as needed
+
+**Step 3.3: Execute Skill Workflow**
+- Follow ALL instructions from the skill's `.cursorrules` file
+- Implement according to skill-specific guidelines
+- Generate REAL working code (not stubs/TODOs)
+- Update registry after completion
+
+**Step 3.4: Return to Master**
+- After skill execution completes, return control to master orchestrator
+- Master handles post-completion tasks (if any)
+
+**Example for Temporal Skill:**
+```
+1. Read: skills/temporal/.cursorrules (717 lines - ALL OF IT)
+2. Read: skills/temporal/for-cursor/summary.md
+3. Read: skills/temporal/progress/temporal-registry.json
+4. Follow: All instructions from skills/temporal/.cursorrules
+5. Generate: Complete Temporal implementation (workflows, activities, tests)
+6. Update: Registry and summary
+7. Return: To master orchestrator
+```
+
+---
+
+## 🔍 SKILL DISCOVERY
+
+Skills are discovered by scanning the `skills/` folder for subdirectories containing a `.cursorrules` file.
+
+**Example Structure:**
+```
+skills/
+├── temporal/
+│   ├── .cursorrules          ← Skill-specific rules
+│   ├── summary.md            ← Skill state
+│   ├── progress/
+│   │   └── temporal-registry.json
+│   └── scripts/
+│       └── *.py
+└── security/                  ← Future skill
+    ├── .cursorrules
+    └── ...
+```
+
+**To add a new skill:**
+1. Create folder: `skills/{skill_name}/`
+2. Add `.cursorrules` file with skill logic
+3. Update `ENABLED_SKILLS` in this file
+4. Commit changes
+
+---
+
+## 📊 REGISTRY AND STATE MANAGEMENT
+
+Each skill maintains its own registry and state:
+
+- **Skill Registry**: `skills/{skill_name}/progress/{skill_name}-registry.json`
+- **Skill State**: `skills/{skill_name}/summary.md`
+- **Skill Scripts**: `skills/{skill_name}/scripts/*.py`
+
+The master orchestrator does NOT read individual skill registries. It only:
+1. Directs execution to skills
+2. Manages `AGENT_MODE`
+3. Handles post-completion tasks (PR creation, mode toggling)
+
+---
+
+## 🤖 AGENT MODE MANAGEMENT
+
+### **When Agent Mode is Enabled:**
+
+```python
+AGENT_MODE = true
+```
+
+**Behavior by Context:**
+
+**AGENT Context (Cloud Agents):**
+- Cloud agents execute autonomously
+- No human approval required
+- Implements HIGH priority items automatically
+- Creates PR when complete
+- Sets `AGENT_MODE = false` after success
+
+**DEV Context (Developer IDE):**
+- System monitors code as you write
+- Auto-detects patterns suitable for selected skill (e.g., Temporal)
+- Auto-implements in background (no prompts)
+- Shows notifications when complete
+- Updates registry automatically
+
+**Example (DEV Context with Temporal):**
+```
+Developer writes:
+  @PostMapping("/api/payment")
+  public Response processPayment() { ... }
+
+System detects: Payment API (suitable for Temporal)
+  ↓
+System auto-implements:
+  - temporal/workflows/PaymentWorkflow.java
+  - temporal/activities/PaymentActivity.java
+  - temporal/tests/...
+  ↓
+Shows notification:
+  "✅ Auto-implemented Temporal for POST /api/payment
+   📄 Tests: 15/15 passed
+   📊 Priority: HIGH (score: 85)"
+```
+
+### **When Agent Mode is Disabled:**
+
+```python
+AGENT_MODE = false
+```
+
+**Behavior by Context:**
+
+**AGENT Context (Cloud Agents):**
+- Cloud agents exit immediately (no execution)
+
+**DEV Context (Developer IDE):**
+- System shows interactive prompts
+- Waits for manual approval before implementing
+- Developer reviews and approves each action
+
+**Example (DEV Context with Temporal):**
+```
+Developer writes:
+  @PostMapping("/api/payment")
+  public Response processPayment() { ... }
+
+System detects: Payment API (suitable for Temporal)
+  ↓
+System asks:
+  "🔍 Detected payment API suitable for Temporal.
+   Would you like to implement? [Y/N]"
+  ↓
+Developer: "Y"
+  ↓
+System implements after approval
+```
+
+### **Toggling Agent Mode:**
+
+**From Developer IDE:**
+```
+User: "Enable agent mode"
+System: Sets AGENT_MODE = true
+System: "✅ Agent mode enabled. Next cloud agent run will execute autonomously."
+```
+
+**From Agent (Auto-disable after completion):**
+```python
+if all_validations_passed:
+    set_AGENT_MODE(false)
+    create_PR()
+```
+
+---
+
+## 🚨 POST-COMPLETION PROTOCOL
+
+After agent completes all tasks:
+
+1. **Validate Implementation**
+   - Run all tests (must be 100% pass rate)
+   - Verify build (mvn clean install / npm run build)
+   - Check code quality (linting, formatting)
+   - Validate JAR integrity (for Java projects)
+
+2. **If Validation Passes:**
+   - Set `AGENT_MODE = false` (prevent duplicate runs)
+   - Update registry: `processed_by_agent: true`
+   - Create PR (assign to last committer)
+   - Add labels: "agent-generated", "temporal-integration"
+
+3. **If Validation Fails:**
+   - Do NOT set `AGENT_MODE = false`
+   - Do NOT create PR
+   - Alert developer with detailed error report
+   - Agent can retry on next manual trigger
+
+---
+
+## 📋 DEVELOPER EXPERIENCE
+
+### **Scenario 1: First Time Using System**
+
+```
+Developer opens Cursor IDE
+    ↓
+Master orchestrator reads this file
+    ↓
+Detects: context = "DEV"
+    ↓
+Checks: Does registry exist?
+    → If NO registry: First time, ask about mode
+    → If registry exists: Silent, don't ask
+    ↓
+[ONLY IF NO REGISTRY] Shows welcome message:
+"👋 Welcome to Cursor Skills!
+ Available skills:
+ - Temporal Integration (automatic workflow orchestration)
+ 
+ Current AGENT_MODE: false (cost-saving mode)
+ 
+ Would you like to enable autonomous implementation?
+ [YES] Set AGENT_MODE = true (auto-implement all patterns, uses AI tokens)
+ [NO] Keep AGENT_MODE = false (manual approval for each action, no AI costs)
+ 
+ You can enable later by saying: 'Enable agent mode'"
+    ↓
+If YES: Set AGENT_MODE = true, scan and implement automatically
+If NO: Stay silent, create empty registry (marks as "asked"), never ask again
+    ↓
+To enable later: Developer says "Enable agent mode"
+To disable later: Developer says "Disable agent mode"
+```
+
+### **Scenario 2: Post-Agent Resume**
+
+```
+Developer opens Cursor IDE
+    ↓
+Master orchestrator reads this file
+    ↓
+Detects: context = "DEV"
+    ↓
+Reads: skills/temporal/progress/temporal-registry.json
+    ↓
+Finds: "processed_by_agent": true
+    ↓
+Shows agent report:
+"📊 Agent Processing Report
+ ✅ Implemented: 20 HIGH priority items
+ ⏭️ Skipped: 10 LOW priority items
+ 
+ Would you like to implement skipped items? [Y/N]"
+    ↓
+If Y: Show skipped items list, wait for selection
+If N: Continue monitoring
+```
+
+### **Scenario 3: Enabling Agent Mode**
+
+```
+Developer: "Enable agent mode for Temporal"
+    ↓
+Master orchestrator updates: AGENT_MODE = true
+    ↓
+Shows confirmation:
+"✅ Agent mode enabled!
+ Next cloud agent run will:
+ - Scan codebase
+ - Implement HIGH priority items
+ - Generate tests
+ - Run build
+ - Create PR (if all checks pass)
+ 
+ To disable: Say 'Disable agent mode'"
+```
+
+---
+
+## 🔧 INTEGRATION WITH EXISTING CODEBASES
+
+### **If Repository Already Has `.cursorrules`:**
+
+The agent will perform a **smart merge**:
+
+1. **Backup**: Create `.cursorrules.backup`
+2. **Read**: Existing `.cursorrules` (e.g., Java/Spring Boot rules)
+3. **Read**: This master orchestrator
+4. **Merge**: Existing rules FIRST, then master orchestrator
+5. **Write**: New merged `.cursorrules`
+
+**Example Merged File:**
+```markdown
+# Existing Java/Spring Boot Rules
+[... existing content ...]
+
+---
+
+# Master Cursor Skills Orchestrator
+[... this file's content ...]
+```
+
+This ensures **both** rule sets are active.
+
+---
+
+## 📖 DOCUMENTATION
+
+**Temporal Skill:**
+- **For Developers**: See `skills/temporal/for-developer/README.md`
+- **For Setup**: Attach `QUICK_START.md` to chat (root level)
+- **For Maintainers**: See `skills/temporal/CODE_FLOW.md` and `skills/temporal/CURRENT_STATE.md`
+
+**System Documentation:**
+- **For Adding Skills**: See `ADD_NEW_SKILL_GUIDE.md`
+- **For PR Review**: See `AGENT_PR_VERIFICATION_CHECKLIST.md`
+
+---
+
+## 🎯 QUICK REFERENCE
+
+**Check Agent Mode Status:**
+```
+User: "What is the agent mode status?"
+System: Shows current mode (ON/OFF), implementation count, skipped items
+```
+
+**Enable Agent Mode (Stop-and-Go System):**
+```
+User: "Enable agent mode"
+System: 
+  1. Scans entire codebase
+  2. Auto-implements ALL HIGH priority items
+  3. Shows summary: "✅ Implemented 30 HIGH, ⏭️ Skipped 20 LOW"
+  4. Asks: "Implement LOW priority items? [Y/N]"
+  5. Asks: "Keep agent mode ON or turn OFF? [KEEP ON/TURN OFF]"
+```
+
+**Disable Agent Mode:**
+```
+User: "Disable agent mode"
+System: "✅ Agent mode disabled - switched to interactive mode"
+```
+
+**View Agent Report:**
+```
+User: "Show agent report"
+System: [Shows implemented/skipped items from registry]
+```
+
+**Execute Specific Skill:**
+```
+User: "Run Temporal skill"
+System: [Navigates to skills/temporal/ and executes]
+```
+
+**Stop-and-Go Workflow:**
+```
+Developer workflow:
+1. Code with AGENT_MODE = OFF (no interruptions)
+2. Say "Enable agent mode" when ready
+3. System batch-implements everything HIGH priority
+4. Choose to keep ON or turn OFF
+5. Repeat as needed
+```
+
+---
+
+## 🔐 SECURITY
+
+- Agent mode requires explicit enabling by developer
+- Cloud agents exit immediately if `AGENT_MODE = false`
+- All implementations require validation before PR creation
+- Registries track all agent actions for audit trail
+
+---
+
+## 📝 VERSION HISTORY
+
+- **v1.0** (2026-01-21): Initial master orchestrator with Temporal skill
+- Future versions will add more skills
+
+---
+
+**Remember:** This is the **entry point** for all Cursor AI interactions. Skills contain the detailed logic. This file orchestrates execution flow.
